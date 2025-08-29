@@ -1,0 +1,85 @@
+// main.go
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+)
+
+type Field struct {
+	Name   string  `json:"name"`
+	Offset uint    `json:"offset"`
+	Size   uint    `json:"size"`
+	Value  uint    `json:"value"`
+}
+
+type Msg struct {
+	Dest string    `json:"dest"`
+	Fields []Field   `json:fields`
+}
+
+func main() {
+	fs := http.FileServer(http.Dir("./front"))
+	http.Handle("/", fs)
+
+	http.HandleFunc("/submit", handleFormSubmit)
+
+	port := "3000"
+	fmt.Println("Server running at http://localhost:" + port)
+	err := http.ListenAndServe(":"+port, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+func handleFormSubmit(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Invalid method", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var msg Msg
+	err := json.NewDecoder(r.Body).Decode(&msg)
+	if err != nil {
+		log.Println("error: ", err)
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	fields := msg.Fields
+
+	// logging
+	log.Println("Received fields:")
+	for _, f := range fields {
+		log.Printf("Name: %s | Offset: %d | Size: %d | Value: %d\n", f.Name, f.Offset, f.Size, f.Value)
+	}
+
+	dataBytes, err := json.Marshal(fields)
+	if err != nil {
+		http.Error(w, "Failed to encode data", http.StatusInternalServerError)
+		return
+	}
+
+	// Send over TCP
+	conn, err := net.Dial("tcp", msg.Dest)
+	if err != nil {
+		log.Println("TCP error:", err)
+		http.Error(w, "Failed to connect to TCP server", http.StatusInternalServerError)
+		return
+	}
+	defer conn.Close()
+
+	_, err = conn.Write(dataBytes)
+	if err != nil {
+		log.Println("Write error:", err)
+		http.Error(w, "Failed to send data via TCP", http.StatusInternalServerError)
+		return
+	}
+
+	io.WriteString(w, "Data sent via TCP")
+}
