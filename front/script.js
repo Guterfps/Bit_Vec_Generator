@@ -21,6 +21,15 @@ document.getElementById('Bit-Fields').addEventListener('submit', async function 
   const sizes = formData.getAll('sizes');
   const values = formData.getAll('values');
 
+  const MAX_SIZE = 64;
+
+  let total_size = sizes.reduce((partial_sum, a) => partial_sum + Number(a), 0);
+
+  if (MAX_SIZE < total_size) {
+    alert("total size: " + total_size + " Exiding max size: " + MAX_SIZE);
+    return;
+  }
+
   const fields = names.map((_, i) => ({
     name: names[i],
     offset: Number(offsets[i]),

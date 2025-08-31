@@ -11,14 +11,14 @@ import (
 )
 
 type Field struct {
-	Name   string  `json:"name"`
-	Offset uint    `json:"offset"`
-	Size   uint    `json:"size"`
-	Value  uint    `json:"value"`
+	Name   string    `json:"name"`
+	Offset uint      `json:"offset"`
+	Size   uint      `json:"size"`
+	Value  uint64    `json:"value"`
 }
 
 type Msg struct {
-	Dest string    `json:"dest"`
+	Dest string      `json:"dest"`
 	Fields []Field   `json:fields`
 }
 
@@ -59,7 +59,15 @@ func handleFormSubmit(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Name: %s | Offset: %d | Size: %d | Value: %d\n", f.Name, f.Offset, f.Size, f.Value)
 	}
 
-	dataBytes, err := json.Marshal(fields)
+	bit_vec := uint64(0)
+
+	for _, field := range fields {
+		bit_vec = SetBits(bit_vec, field.Value, field.Offset, field.Size)
+	}
+
+	fmt.Printf("%064b\n", bit_vec)
+
+	dataBytes, err := json.Marshal(bit_vec)
 	if err != nil {
 		http.Error(w, "Failed to encode data", http.StatusInternalServerError)
 		return
@@ -82,4 +90,13 @@ func handleFormSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	io.WriteString(w, "Data sent via TCP")
+}
+
+func SetBits(bits uint64, value uint64, offset uint, bit_length uint) uint64 {
+	mask := ((uint64(1) << bit_length) - 1) << offset
+
+	bits &^= mask
+	value = (value << offset) & mask
+
+	return bits | value
 }
