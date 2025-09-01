@@ -2,13 +2,20 @@
 function addField() {
   const fieldsDiv = document.getElementById('fields');
   const newField = document.createElement('div');
-  newField.className = 'filed-data'
+  newField.className = 'field-data'
   newField.innerHTML =`
     <input name="names"  placeholder="Field name" />
     <input type="number" min="0" name="offsets" placeholder="Field offset" required />
     <input type="number" min="0" name="sizes" placeholder="Field size" required />
     <input type="number" min="0" name="values" placeholder="Field value" required />
+    <button type="button" class="remove-btn">X</button>
   `;
+
+  const removeButton = newField.querySelector('.remove-btn');
+  removeButton.addEventListener('click', function () {
+    this.parentElement.remove();
+  });
+  
   fieldsDiv.appendChild(newField);
 }
 
@@ -39,8 +46,9 @@ document.getElementById('Bit-Fields').addEventListener('submit', async function 
 
   const ip = formData.get('ip');
   const port = formData.get('port');
+  const reg_address = Number(formData.get('reg_address'));
 
-  const msg = {dest: ip + ":" + port, fields}
+  const msg = {dest: ip + ":" + port, reg_address, fields}
 
   console.log(msg);
   

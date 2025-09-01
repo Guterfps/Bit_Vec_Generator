@@ -29,9 +29,9 @@ func main() {
 func handleConnection(conn net.Conn) {
 	defer conn.Close()
 
-	buf := make([]byte, 8)
+	buf := make([]byte, 16)
 
-	// Read exactly 8 bytes from the connection
+	// Read exactly 16 bytes from the connection
 	_, err := io.ReadFull(conn, buf)
 	if err != nil {
 		log.Printf("Failed to read uint64: %v", err)
@@ -39,8 +39,12 @@ func handleConnection(conn net.Conn) {
 	}
 
 	// Decode the bytes into a uint64 (BigEndian)
-	value := binary.BigEndian.Uint64(buf)
+	data := make([]uint64, 2)
+	for i:= 0; i < len(data); i++ {
+	 	data[i] = binary.BigEndian.Uint64(buf[i * 8 : (i + 1) * 8])
+	}
 
-	fmt.Printf("Received uint64: %064\n", value)
+	fmt.Printf("Received address: 0x%x\n", data[0])
+	fmt.Printf("Received uint64: %064b\n", data[1])
 }
 
