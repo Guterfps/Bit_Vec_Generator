@@ -9,6 +9,8 @@ import (
 	"net"
 	"net/http"
 	"encoding/binary"
+	"strconv"
+	"bytes"
 )
 
 type Field struct {
@@ -20,8 +22,9 @@ type Field struct {
 
 type Msg struct {
 	Dest string        `json:"dest"`
-	RegAddress uint64  `json:"reg_address"`
-	Fields []Field     `json:fields`
+	RegAddress string  `json:"reg_address"`
+	VecSize uint       `json:"vec_size"`
+	Fields []Field     `json:"fields"`
 }
 
 func main() {
@@ -67,7 +70,12 @@ func handleFormSubmit(w http.ResponseWriter, r *http.Request) {
 		bit_vec = SetBits(bit_vec, field.Value, field.Offset, field.Size)
 	}
 
-	log.Printf("reg address: 0x%x", msg.RegAddress)
+	reg_address, err := strconv.ParseUint(msg.RegAddress, 0, 64)
+	if err != nil {
+		log.Printf("Error:", err)
+	}
+
+	log.Printf("Reg address: Hex - %s, Decimal - %d", msg.RegAddress, reg_address)
 	log.Printf("bit vec: %064b\n", bit_vec)
 
 	// dataBytes, err := json.Marshal(bit_vec)
@@ -85,14 +93,22 @@ func handleFormSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Close()
 
-	packet := []uint64{msg.RegAddress, bit_vec}
+	dataBytes := new(bytes.Buffer)
 
-	dataBytes := make([]byte, 8 * len(packet))
-	for i, data := range packet {
-		binary.BigEndian.PutUint64(dataBytes[i * 8:], data)
+	binary.Write(dataBytes, binary.BigEndian, reg_address)
+
+	log.Printf("Bit vec size: %d", msg.VecSize)
+	
+	switch msg.VecSize {
+		case 32:
+			binary.Write(dataBytes, binary.BigEndian, uint32(bit_vec))
+		case 64:
+			binary.Write(dataBytes, binary.BigEndian, bit_vec)
+		default:
+			log.Println("bit vector size not supported")
 	}
 
-	_, err = conn.Write(dataBytes)
+	_, err = conn.Write(dataBytes.Bytes())
 	if err != nil {
 		log.Println("Write error:", err)
 		http.Error(w, "Failed to send data via TCP", http.StatusInternalServerError)

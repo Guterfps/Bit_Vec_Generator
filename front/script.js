@@ -46,9 +46,10 @@ document.getElementById('Bit-Fields').addEventListener('submit', async function 
 
   const ip = formData.get('ip');
   const port = formData.get('port');
-  const reg_address = Number(formData.get('reg_address'));
+  const reg_address = formData.get('reg_address');
+  const vec_size = Number(document.querySelector('input[name="size"]:checked').value);
 
-  const msg = {dest: ip + ":" + port, reg_address, fields}
+  const msg = {dest: ip + ":" + port, reg_address, vec_size, fields}
 
   console.log(msg);
   

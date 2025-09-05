@@ -12,7 +12,18 @@
     <input name="ip" placeholder="ip" >
     <input name="port" placeholder="port" >
     <h3>Register Address</h3>
-    <input name="reg_address" placeholder="Address" >
+    <label for="address">Enter Memory Address:</label>
+    <input type="text" id="address" name="reg_address" pattern="^0x[0-9a-fA-F]+$" placeholder="Register address e.g. 0x7FFFA123" required>
+    <small>Format: 0x followed by hex digits</small>
+    <h3>Vector Size</h3>
+    <label>
+      <input type="radio" name="size" value="32">
+      32
+    </label><br>
+    <label>
+      <input type="radio" name="size" value="64">
+      64
+    </label><br>
     <h3>Fields</h3>
     <div id="fields"></div>
     <button type="button" onclick="addField()">Add Field</button>
